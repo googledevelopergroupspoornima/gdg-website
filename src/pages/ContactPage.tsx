@@ -2,9 +2,9 @@ import { Globe, Mail, MessageCircle, MessageSquare } from 'lucide-react';
 import { socialLinks } from '../data/social';
 
 const organizers = [
-  { name: 'Keshav', email: 'codekeshav3@gmail.com' },
-  { name: 'Devika Kanoongo', email: 'godevika1220@gmail.com' },
   { name: 'Raghav', email: 'Thataroradeveloper@gmail.com' },
+  { name: 'Devika Kanoongo', email: 'godevika1220@gmail.com' },
+  { name: 'Keshav', email: 'codekeshav3@gmail.com' },
 ];
 
 const officialEmail = 'dsc@poornima.edu.in';
