@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
-import { MessageCircle, Globe, MessageSquare, ArrowUpRight, Shield } from 'lucide-react';
+import { MessageCircle, Globe, MessageSquare, ArrowUpRight } from 'lucide-react';
 import { socialLinks } from '../data/social';
 
 const GDG_LOGO_LIGHT =
@@ -153,22 +153,6 @@ export function Footer() {
               <kbd style={{ background: '#262626', borderColor: '#444', color: '#eee' }}>K</kbd> anywhere
               to open the command palette.
             </p>
-            <Link
-              to="/admin/login"
-              className="footer-link"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.35rem',
-                fontFamily: 'var(--font-mono)',
-                fontSize: '0.72rem',
-                textTransform: 'uppercase',
-                letterSpacing: '0.06em',
-                color: 'rgba(255,255,255,0.45)',
-              }}
-            >
-              <Shield size={12} /> Admin
-            </Link>
           </div>
         </div>
       </div>

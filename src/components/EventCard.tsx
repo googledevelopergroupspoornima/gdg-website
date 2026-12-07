@@ -19,6 +19,7 @@ const categoryConfig: Record<string, { bg: string; text: string }> = {
 export function EventCard({ event, isBookmarked, onToggleBookmark }: EventCardProps) {
   const cfg = categoryConfig[event.category] || { bg: 'var(--gray-100)', text: 'var(--ink)' };
   const isPast = event.status === 'past';
+  const statusLabel = event.status === 'live' ? 'Live' : isPast ? 'Past' : 'Upcoming';
 
   return (
     <article
@@ -65,7 +66,7 @@ export function EventCard({ event, isBookmarked, onToggleBookmark }: EventCardPr
               fontSize: '0.58rem',
             }}
           >
-            {isPast ? 'Past' : 'Upcoming'}
+            {statusLabel}
           </span>
           <button
             id={`bookmark-${event.id}`}
@@ -87,6 +88,27 @@ export function EventCard({ event, isBookmarked, onToggleBookmark }: EventCardPr
           </button>
         </span>
       </div>
+
+      {/* Official banner for API-fetched events */}
+      {event.imageUrl && (
+        <img
+          src={event.imageUrl}
+          alt=""
+          loading="lazy"
+          style={{
+            // Official banners are 2560x640 (4:1). A fixed-height
+            // `cover` box zoomed into them and cropped the sides
+            // (e.g. "DevFest Jaipur"); matching the 4:1 strip and
+            // using `contain` always shows the whole banner.
+            width: '100%',
+            aspectRatio: '4 / 1',
+            objectFit: 'contain',
+            background: 'var(--gray-100)',
+            display: 'block',
+            borderBottom: '3px solid var(--ink)',
+          }}
+        />
+      )}
 
       <div
         style={{

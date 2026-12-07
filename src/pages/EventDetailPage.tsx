@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { getEventBySlug, getRelatedEvents } from '../data/events';
 import { useBookmarks } from '../hooks/useBookmarks';
+import { useEvents } from '../hooks/useEvents';
 import { EventCard } from '../components/EventCard';
 
 const categoryTagClass: Record<string, string> = {
@@ -45,8 +46,24 @@ function DetailRow({ label, children }: { label: string; children: React.ReactNo
 
 export default function EventDetailPage() {
   const { slug } = useParams<{ slug: string }>();
-  const event = slug ? getEventBySlug(slug) : undefined;
+  // Live list first (so API-only events resolve), local list as fallback.
+  const { events: liveEvents, loading } = useEvents();
+  const event = slug
+    ? getEventBySlug(slug, liveEvents) ?? getEventBySlug(slug)
+    : undefined;
   const { isBookmarked, toggle } = useBookmarks();
+
+  if (!event && loading) {
+    return (
+      <div style={{ padding: '5rem 0', textAlign: 'center' }}>
+        <div className="section-container">
+          <p style={{ fontSize: '1rem', color: 'var(--gray-500)' }}>
+            Loading event from the official GDG site…
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   if (!event) {
     return (
@@ -77,8 +94,10 @@ export default function EventDetailPage() {
     );
   }
 
-  const relatedEvents = getRelatedEvents(event.slug, 2);
+  const relatedEvents = getRelatedEvents(event.slug, 2, liveEvents);
   const isPast = event.status === 'past';
+  const isLiveNow = event.status === 'live';
+  const statusText = isLiveNow ? 'Live now' : isPast ? 'Past event' : 'Upcoming';
   const tagClass = categoryTagClass[event.category] || 'tag';
 
   return (
@@ -120,7 +139,7 @@ export default function EventDetailPage() {
                 </span>
                 <span className={`badge ${isPast ? 'badge-past' : 'badge-upcoming'}`}>
                   <Clock size={10} aria-hidden="true" />
-                  {isPast ? 'Past event' : 'Upcoming'}
+                  {statusText}
                 </span>
               </div>
 
@@ -189,6 +208,22 @@ export default function EventDetailPage() {
             }}
           >
             <div>
+              {event.imageUrl && (
+                <img
+                  src={event.imageUrl}
+                  alt={`Banner for ${event.title}`}
+                  style={{
+                    width: '100%',
+                    aspectRatio: '4 / 1',
+                    objectFit: 'contain',
+                    background: 'var(--gray-100)',
+                    display: 'block',
+                    border: '3px solid var(--ink)',
+                    boxShadow: '6px 6px 0 var(--ink)',
+                    marginBottom: '2rem',
+                  }}
+                />
+              )}
               <h2 style={{ fontSize: '1.35rem', marginBottom: '1.25rem' }}>About this event</h2>
               <div style={{ fontSize: '0.97rem', lineHeight: 1.8, marginBottom: '2.5rem' }}>
                 {event.fullDescription.split('\n').map((para, i) => (
@@ -236,7 +271,7 @@ export default function EventDetailPage() {
                   {event.location && <DetailRow label="Location">{event.location}</DetailRow>}
                   <DetailRow label="Status">
                     <span className={`badge ${isPast ? 'badge-past' : 'badge-upcoming'}`}>
-                      {isPast ? 'Past event' : 'Upcoming'}
+                      {statusText}
                     </span>
                   </DetailRow>
                 </div>

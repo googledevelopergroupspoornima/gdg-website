@@ -70,6 +70,10 @@ export const teamMembers: TeamMember[] = [
     bio: 'Organizer at GDG on Campus Poornima University, committed to creating inclusive, hands-on events that inspire students to explore technology and build real-world solutions.',
     profileUrl: 'https://gdg.community.dev/gdg-on-campus-poornima-university-jaipur-india/',
     imageUrl: '/assets/organizers/devika-kanoongo.jpg',
+    // Her photo is a medium shot with a lot of background (unlike the
+    // other organizers' close-up headshots), so crop to head/shoulders
+    // for a consistent portrait size wherever the photo is shown.
+    imageCrop: { x: 210, y: 110, size: 360, sourceWidth: 800, sourceHeight: 800 },
     initials: 'DK',
     avatarColor: '#34A853',
     social: { linkedin: 'https://www.linkedin.com/in/devika-kanoongo-59974626b' },

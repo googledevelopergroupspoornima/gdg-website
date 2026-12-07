@@ -123,7 +123,37 @@ src/
 
 ## Adding Content
 
-### New Event
+### Events are auto-fetched (no backend)
+
+The Events tab does **not** need a backend or manual updates. In the
+browser it fetches the official chapter API — the same JSON endpoint
+the GDG site's own pages use:
+
+```
+https://gdg.community.dev/api/event_slim/for_chapter/2069/
+  ?status=Live        → upcoming / currently-running events
+  ?status=Completed   → past events
+```
+
+That API sends `Access-Control-Allow-Origin: *`, so a static site can
+call it directly. Results are mapped to the site's `Event` shape in
+[`src/data/gdgEvents.ts`](src/data/gdgEvents.ts) (dates shown in
+IST; Live vs Upcoming decided by the event's start/end times) and
+loaded via [`src/hooks/useEvents.ts`](src/hooks/useEvents.ts), which
+the Events page, Home featured events, and event detail pages share.
+Publish an event on the official GDG page and it appears here
+automatically (cached for 5 minutes per page load; the Events tab
+also has a manual Refresh button).
+
+If the official API is unreachable, the site falls back to the
+hand-written events in [`src/data/events.ts`](src/data/events.ts) —
+so the page never renders empty.
+
+> Note: the API's `event_type_title` is the registration type
+> ("Free registration", "Paid registration"), so card categories
+> (Workshop / Hackathon / …) are inferred from the event title.
+
+### New Event (fallback list only)
 
 Add an object to [`src/data/events.ts`](src/data/events.ts):
 
@@ -216,5 +246,14 @@ The site uses **Neobrutalism** — thick black borders, hard-offset shadows, and
 - **No invented content** — no fake statistics, partnerships, or testimonials
 
 ---
+
+## Security
+
+This is a static site with no backend, database, or API keys. Response
+security headers (CSP, `nosniff`, frame protection) ship in
+[`public/_headers`](public/_headers) (Netlify/Cloudflare) and
+[`vercel.json`](vercel.json) (Vercel) — keep them in sync. The `/admin`
+panel is intentionally fail-closed until a backend provides real auth.
+See [`SECURITY.md`](SECURITY.md) for the full audit.
 
 *Built with ❤️ for the GDG on Campus Poornima University community · Not an official Google product*

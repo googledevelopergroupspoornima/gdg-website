@@ -1,8 +1,8 @@
 import { useState, useEffect, useRef, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Zap, Code2, Users, Globe, ArrowUpRight, Camera } from 'lucide-react';
-import { events } from '../data/events';
 import { teamMembers } from '../data/team';
+import { useEvents } from '../hooks/useEvents';
 import { TeamPortrait } from '../components/TeamPortrait';
 import { EventCard } from '../components/EventCard';
 import { useBookmarks } from '../hooks/useBookmarks';
@@ -516,6 +516,8 @@ function Stats() {
    --------------------------------------------------------------- */
 function FeaturedEvents() {
   const { isBookmarked, toggle } = useBookmarks();
+  // Live list is ordered upcoming/live first, then past newest-first.
+  const { events } = useEvents();
   const featured = events.slice(0, 3);
 
   return (

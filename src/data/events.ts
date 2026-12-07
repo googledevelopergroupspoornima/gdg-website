@@ -9,14 +9,22 @@ export interface Event {
   shortDescription: string;
   fullDescription: string;
   location?: string;
-  status: 'past' | 'upcoming';
+  /** `live` = published on the official site and happening right now. */
+  status: 'past' | 'upcoming' | 'live';
   sourceUrl?: string;
   registrationUrl?: string;
   technologies: string[];
   coverColor: string;
+  /** Official event banner (only set for events fetched from the GDG API). */
+  imageUrl?: string;
 }
 
-// Verified events from: https://gdg.community.dev/gdg-on-campus-poornima-university-jaipur-india/
+// Offline fallback events, verified from:
+// https://gdg.community.dev/gdg-on-campus-poornima-university-jaipur-india/
+//
+// At runtime the Events tab auto-fetches the live list from the official
+// GDG API (see ./gdgEvents.ts) and this list is only used when that API
+// can't be reached — so the page never renders empty.
 export const events: Event[] = [
   {
     id: 'solution-challenge-2026',
@@ -92,8 +100,17 @@ export const events: Event[] = [
   },
 ];
 
-export const getEventBySlug = (slug: string): Event | undefined =>
-  events.find((e) => e.slug === slug);
+export const getEventBySlug = (
+  slug: string,
+  list: Event[] = events,
+): Event | undefined =>
+  list.find((e) => e.slug === slug || e.id === slug);
 
-export const getRelatedEvents = (currentSlug: string, limit = 2): Event[] =>
-  events.filter((e) => e.slug !== currentSlug).slice(0, limit);
+export const getRelatedEvents = (
+  currentSlug: string,
+  limit = 2,
+  list: Event[] = events,
+): Event[] =>
+  list
+    .filter((e) => e.slug !== currentSlug && e.id !== currentSlug)
+    .slice(0, limit);

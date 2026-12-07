@@ -1,17 +1,85 @@
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, ExternalLink, Globe, Info } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Award,
+  ExternalLink,
+  Globe,
+  GraduationCap,
+  Info,
+  Zap,
+} from 'lucide-react';
 import { getOrganizerBySlug, hasOrganizerDetails, organizers } from '../data/organizers';
 import { TeamPortrait } from '../components/TeamPortrait';
 import { socialLinks } from '../data/social';
 
-function DetailList({ title, items }: { title: string; items?: string[] }) {
+function DetailHeading({
+  icon,
+  title,
+  chipClass,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  chipClass: string;
+}) {
+  return (
+    <h3 className="organizer-subhead organizer-subhead-icon">
+      <span className={`organizer-subhead-chip ${chipClass}`} aria-hidden="true">
+        {icon}
+      </span>
+      {title}
+    </h3>
+  );
+}
+
+function EducationSection({ items }: { items?: string[] }) {
+  if (!items?.length) return null;
+  return (
+    <div className="organizer-details-span">
+      <DetailHeading icon={<GraduationCap size={15} />} title="Education" chipClass="chip-mint" />
+      <ul className="organizer-edu-list">
+        {items.map((item) => (
+          <li key={item} className="organizer-edu-item">
+            <span className="organizer-edu-icon" aria-hidden="true">
+              <GraduationCap size={17} />
+            </span>
+            <span>{item}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function HighlightsSection({ items }: { items?: string[] }) {
   if (!items?.length) return null;
   return (
     <div>
-      <h3 className="organizer-subhead">{title}</h3>
-      <ul style={{ paddingLeft: '1.2rem', display: 'grid', gap: '0.35rem' }}>
+      <DetailHeading icon={<Award size={15} />} title="Highlights" chipClass="chip-yellow" />
+      <ul className="organizer-highlight-list">
         {items.map((item) => (
-          <li key={item}>{item}</li>
+          <li key={item} className="organizer-highlight-item">
+            <span className="organizer-highlight-marker" aria-hidden="true" />
+            <span>{item}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+const SKILL_TAG_CLASSES = ['tag-yellow', 'tag-blue', 'tag-coral', 'tag-ink'];
+
+function SkillsSection({ items }: { items?: string[] }) {
+  if (!items?.length) return null;
+  return (
+    <div>
+      <DetailHeading icon={<Zap size={15} />} title="Skills & interests" chipClass="chip-coral" />
+      <ul className="organizer-skill-pills">
+        {items.map((item, i) => (
+          <li key={item}>
+            <span className={`tag ${SKILL_TAG_CLASSES[i % SKILL_TAG_CLASSES.length]}`}>{item}</span>
+          </li>
         ))}
       </ul>
     </div>
@@ -122,10 +190,10 @@ export default function OrganizerProfilePage() {
               Background &amp; experience
             </h2>
             {hasDetails ? (
-              <div style={{ display: 'grid', gap: '1.5rem' }}>
-                <DetailList title="Education" items={details.education} />
-                <DetailList title="Highlights" items={details.highlights} />
-                <DetailList title="Skills & interests" items={details.skills} />
+              <div className="organizer-details-grid">
+                <EducationSection items={details.education} />
+                <HighlightsSection items={details.highlights} />
+                <SkillsSection items={details.skills} />
               </div>
             ) : (
               <div className="organizer-placeholder" role="note">
@@ -145,7 +213,16 @@ export default function OrganizerProfilePage() {
               {others.map((o) => (
                 <li key={o.slug}>
                   <Link to={`/organizers/${o.slug}`} className="neo-card organizer-mini">
-                    <img src={o.member.imageUrl} alt="" width={56} height={56} loading="lazy" />
+                    <TeamPortrait
+                      member={o.member}
+                      style={{
+                        width: '3.5rem',
+                        height: '3.5rem',
+                        objectFit: 'cover',
+                        border: '2.5px solid var(--ink)',
+                        flexShrink: 0,
+                      }}
+                    />
                     <span>
                       <strong style={{ display: 'block', fontFamily: 'var(--font-heading)' }}>{o.member.name}</strong>
                       <span className="organizer-role">{o.member.role}</span>

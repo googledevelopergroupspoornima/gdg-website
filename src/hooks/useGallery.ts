@@ -5,10 +5,24 @@ const STORAGE_KEY = 'gdg-gallery-uploads';
 const CHANGE_EVENT = 'gdg-gallery-change';
 const MAX_EDGE = 1400;
 
+/** localStorage is user-controlled — validate shape and source before rendering. */
+function isUploadedImage(value: unknown): value is GalleryImage {
+  if (!value || typeof value !== 'object') return false;
+  const o = value as Record<string, unknown>;
+  return (
+    typeof o.id === 'string' &&
+    typeof o.src === 'string' &&
+    (o.src.startsWith('data:image/') || o.src.startsWith('https://') || o.src.startsWith('/')) &&
+    typeof o.alt === 'string'
+  );
+}
+
 function readUploads(): GalleryImage[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as GalleryImage[]) : [];
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter(isUploadedImage) : [];
   } catch {
     return [];
   }

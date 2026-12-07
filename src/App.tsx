@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
@@ -19,30 +19,27 @@ import BlogPage from './pages/BlogPage';
 import BlogDetailPage from './pages/BlogDetailPage';
 import ContactPage from './pages/ContactPage';
 import NotFoundPage from './pages/NotFoundPage';
-import AdminLayout from './admin/AdminLayout';
-import AdminLogin from './admin/AdminLogin';
-import AdminDashboard from './admin/AdminDashboard';
-import AdminTeam from './admin/AdminTeam';
-import AdminEvents from './admin/AdminEvents';
-import AdminGallery from './admin/AdminGallery';
-import AdminBlog from './admin/AdminBlog';
-import AdminContacts from './admin/AdminContacts';
-import AdminSettings from './admin/AdminSettings';
+// Admin code is split into separate chunks that only load when /admin is
+// visited (it stays fail-closed behind AdminLogin — see AdminLayout).
+const AdminLayout = lazy(() => import('./admin/AdminLayout'));
+const AdminLogin = lazy(() => import('./admin/AdminLogin'));
+const AdminDashboard = lazy(() => import('./admin/AdminDashboard'));
+const AdminTeam = lazy(() => import('./admin/AdminTeam'));
+const AdminEvents = lazy(() => import('./admin/AdminEvents'));
+const AdminGallery = lazy(() => import('./admin/AdminGallery'));
+const AdminBlog = lazy(() => import('./admin/AdminBlog'));
+const AdminContacts = lazy(() => import('./admin/AdminContacts'));
+const AdminSettings = lazy(() => import('./admin/AdminSettings'));
 
 function App() {
-  useEffect(() => {
-    const blockRightClick = (event: MouseEvent) => {
-      if (event.button === 2) event.preventDefault();
-    };
-    document.addEventListener('contextmenu', blockRightClick);
-    return () => document.removeEventListener('contextmenu', blockRightClick);
-  }, []);
-
   return (
     <BrowserRouter>
       <ScrollToTop />
       <CustomCursor />
-      <Routes>
+      <Suspense
+        fallback={<div style={{ padding: '4rem 2rem', textAlign: 'center' }}>Loading…</div>}
+      >
+        <Routes>
         {/* Public routes */}
         <Route
           path="/*"
@@ -83,8 +80,9 @@ function App() {
           <Route path="blog" element={<AdminBlog />} />
           <Route path="contacts" element={<AdminContacts />} />
           <Route path="settings" element={<AdminSettings />} />
-        </Route>
-      </Routes>
+          </Route>
+        </Routes>
+      </Suspense>
     </BrowserRouter>
   );
 }

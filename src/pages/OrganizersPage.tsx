@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight, Users } from 'lucide-react';
 import { organizers } from '../data/organizers';
+import { TeamPortrait } from '../components/TeamPortrait';
 
 export default function OrganizersPage() {
   return (
@@ -37,13 +38,15 @@ export default function OrganizersPage() {
               {organizers.map(({ slug, member }) => (
                 <li key={slug}>
                   <Link to={`/organizers/${slug}`} className="neo-card organizer-card">
-                    <img
-                      src={member.imageUrl}
-                      alt=""
-                      width={800}
-                      height={800}
-                      loading="lazy"
-                      className="organizer-card-photo"
+                    <TeamPortrait
+                      member={member}
+                      style={{
+                        display: 'block',
+                        width: '100%',
+                        aspectRatio: '1 / 1',
+                        objectFit: 'cover',
+                        borderBottom: 'var(--border-thick)',
+                      }}
                     />
                     <div className="organizer-card-body">
                       <h3 style={{ fontSize: '1.2rem' }}>{member.name}</h3>

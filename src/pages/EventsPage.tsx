@@ -1,10 +1,13 @@
 import { useState, useMemo } from 'react';
-import { Search, X, ExternalLink, Bookmark, Filter } from 'lucide-react';
-import { events } from '../data/events';
+import { Search, X, ExternalLink, Bookmark, Filter, RefreshCw } from 'lucide-react';
+import { CHAPTER_URL } from '../data/gdgEvents';
 import { EventCard } from '../components/EventCard';
 import { useBookmarks } from '../hooks/useBookmarks';
+import { useEvents } from '../hooks/useEvents';
 
-const categories = ['All', 'Workshop', 'Hackathon', 'Orientation', 'Info Session'];
+// Preferred order for the known categories; anything the official API
+// returns that isn't listed here is appended alphabetically.
+const CATEGORY_ORDER = ['Workshop', 'Hackathon', 'Orientation', 'Info Session', 'Community'];
 
 function GroupHeading({ label }: { label: string }) {
   return (
@@ -32,6 +35,9 @@ function GroupHeading({ label }: { label: string }) {
 }
 
 export default function EventsPage() {
+  // Auto-fetched from the official GDG chapter API (see hooks/useEvents);
+  // falls back to the local events list if that site is unreachable.
+  const { events, loading, isLive, error, lastSyncedAt, refetch } = useEvents();
   const [query, setQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [showBookmarked, setShowBookmarked] = useState(false);
@@ -52,7 +58,14 @@ export default function EventsPage() {
 
       return matchQuery && matchCategory && matchBookmark;
     });
-  }, [query, selectedCategory, showBookmarked, bookmarked]);
+  }, [events, query, selectedCategory, showBookmarked, bookmarked]);
+
+  const categories = useMemo(() => {
+    const present = [...new Set(events.map((e) => e.category))];
+    const known = CATEGORY_ORDER.filter((c) => present.includes(c));
+    const rest = present.filter((c) => !CATEGORY_ORDER.includes(c)).sort();
+    return ['All', ...known, ...rest];
+  }, [events]);
 
   const hasFilters =
     query !== '' ||
@@ -65,6 +78,7 @@ export default function EventsPage() {
     setShowBookmarked(false);
   };
 
+  const upcomingFiltered = filtered.filter((e) => e.status !== 'past');
   const pastFiltered = filtered.filter((e) => e.status === 'past');
 
   return (
@@ -88,8 +102,49 @@ export default function EventsPage() {
                 Community <span className="hl">events</span>
               </h1>
               <p className="page-lede">
-                Workshops, hackathons, and sessions hosted at Poornima University. Browse what’s
-                already happened.
+                Workshops, hackathons, and sessions hosted at Poornima University — synced
+                automatically from our official GDG chapter page.
+              </p>
+              <p
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.45rem',
+                  flexWrap: 'wrap',
+                  marginTop: '0.75rem',
+                  fontFamily: 'var(--font-mono)',
+                  fontSize: '0.68rem',
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.06em',
+                  color: 'var(--gray-500)',
+                }}
+                role="status"
+              >
+                {loading ? (
+                  <>Syncing events from gdg.community.dev…</>
+                ) : isLive ? (
+                  <>
+                    Auto-synced from gdg.community.dev
+                    {lastSyncedAt &&
+                      ` · ${lastSyncedAt.toLocaleTimeString('en-IN', {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}`}
+                  </>
+                ) : (
+                  <>Couldn’t reach the official site — showing saved events</>
+                )}
+                <button
+                  type="button"
+                  onClick={refetch}
+                  disabled={loading}
+                  className="btn btn-ghost btn-sm"
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}
+                  aria-label="Refresh events from the official GDG site"
+                >
+                  <RefreshCw size={11} aria-hidden="true" /> Refresh
+                </button>
+                {error && <span style={{ textTransform: 'none' }}>({error})</span>}
               </p>
             </div>
           </div>
@@ -168,25 +223,68 @@ export default function EventsPage() {
       {/* Results */}
       <section className="section">
         <div className="section-container">
-          <div>
+          {/* Upcoming & live — auto-fetched from the official GDG API */}
+          {(upcomingFiltered.length > 0 || (!hasFilters && !loading)) && (
+            <div>
+              <GroupHeading label="Upcoming & Live" />
+              {upcomingFiltered.length === 0 ? (
+                <div className="empty-state">
+                  <h3 style={{ marginBottom: '0.5rem', fontSize: '1.15rem' }}>
+                    No upcoming events right now
+                  </h3>
+                  <p style={{ fontSize: '0.92rem' }}>
+                    New events published on our{' '}
+                    <a
+                      href={CHAPTER_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ color: 'var(--blue)', fontWeight: 600 }}
+                    >
+                      official GDG page
+                    </a>{' '}
+                    appear here automatically — no republishing needed.
+                  </p>
+                </div>
+              ) : (
+                <div className="card-grid">
+                  {upcomingFiltered.map((event) => (
+                    <EventCard
+                      key={event.id}
+                      event={event}
+                      isBookmarked={isBookmarked(event.id)}
+                      onToggleBookmark={toggle}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          <div style={{ marginTop: '3rem' }}>
             <GroupHeading label="Past" />
             {pastFiltered.length === 0 ? (
-              <div className="empty-state">
-                <span className="empty-icon" aria-hidden="true">
-                  <Search size={22} />
-                </span>
-                <h3 style={{ marginBottom: '0.5rem', fontSize: '1.15rem' }}>
-                  No events match your filters
-                </h3>
-                <p style={{ fontSize: '0.92rem', marginBottom: '1.5rem' }}>
-                  Try adjusting your search or clearing the filters.
+              filtered.length === 0 ? (
+                <div className="empty-state">
+                  <span className="empty-icon" aria-hidden="true">
+                    <Search size={22} />
+                  </span>
+                  <h3 style={{ marginBottom: '0.5rem', fontSize: '1.15rem' }}>
+                    No events match your filters
+                  </h3>
+                  <p style={{ fontSize: '0.92rem', marginBottom: '1.5rem' }}>
+                    Try adjusting your search or clearing the filters.
+                  </p>
+                  {hasFilters && (
+                    <button onClick={resetFilters} className="btn btn-primary btn-sm">
+                      <X size={13} /> Clear Filters
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <p style={{ fontSize: '0.92rem', color: 'var(--gray-500)' }}>
+                  No past events match your filters.
                 </p>
-                {hasFilters && (
-                  <button onClick={resetFilters} className="btn btn-primary btn-sm">
-                    <X size={13} /> Clear Filters
-                  </button>
-                )}
-              </div>
+              )
             ) : (
               <div className="card-grid">
                 {pastFiltered.map((event) => (
@@ -203,7 +301,7 @@ export default function EventsPage() {
 
           <div style={{ marginTop: '3rem', display: 'flex', justifyContent: 'center' }}>
             <a
-              href="https://gdg.community.dev/"
+              href={CHAPTER_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="btn btn-ink"
